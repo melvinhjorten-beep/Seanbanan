@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sean Banan AI</title>
+    <style>
+        body { 
+            background-color: #FFE135; 
+            font-family: 'Comic Sans MS', cursive; 
+            text-align: center; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0;
+        }
+        #banana-btn { 
+            font-size: 100px; border: 10px solid #000; border-radius: 50%; width: 200px; height: 200px; 
+            background: white; cursor: pointer; transition: transform 0.2s;
+        }
+        #banana-btn:active { transform: scale(0.9); }
+        .status { margin-top: 20px; font-weight: bold; font-size: 20px; }
+        #response { margin-top: 20px; padding: 20px; font-style: italic; max-width: 80%; }
+    </style>
+</head>
+<body>
+
+    <h1>SHULULU KINGEN! 🍌</h1>
+    <button id="banana-btn">🍌</button>
+    <div class="status" id="status">Tryck på bananen för att snacka!</div>
+    <div id="response"></div>
+
+    <script>
+        const btn = document.getElementById('banana-btn');
+        const status = document.getElementById('status');
+        const responseDiv = document.getElementById('response');
+
+        // INSTÄLLNINGAR
+        const OPENAI_API_KEY = 'HÄR_KLISTRAR_DU_IN_DIN_NYCKEL'; 
+        const SYSTEM_PROMPT = "Du är Sean Banan. Svara kort, galet och med extremt mycket energi. Använd ord som Shululu, Kingen, Guss och Rumpa. Var aldrig seriös!";
+
+        // 1. Röst-till-text (Web Speech API)
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'sv-SE';
+
+        btn.onclick = () => {
+            recognition.start();
+            status.innerText = "Sean lyssnar... 👂";
+            btn.style.backgroundColor = "#ff5555";
+        };
+
+        recognition.onresult = async (event) => {
+            const userText = event.results[0][0].transcript;
+            status.innerText = "Tänker ut nått knasigt...";
+            btn.style.backgroundColor = "white";
+
+            // 2. Skicka till OpenAI
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${OPENAI_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "gpt-4o-mini",
+                    messages: [
+                        { role: "system", content: SYSTEM_PROMPT },
+                        { role: "user", content: userText }
+                    ]
+                })
+            });
+
+            const data = await response.json();
+            const aiText = data.choices[0].message.content;
+            
+            responseDiv.innerText = aiText;
+            status.innerText = "Sean pratar!";
+
+            // 3. Text-till-röst (Standard iPad-röst till att börja med)
+            const utterance = new SpeechSynthesisUtterance(aiText);
+            utterance.lang = 'sv-SE';
+            utterance.pitch = 1.5; // Gör rösten lite pipigare/gladare
+            utterance.rate = 1.2;  // Gör det lite snabbare
+            window.speechSynthesis.speak(utterance);
+        };
+    </script>
+</body>
+</html>
